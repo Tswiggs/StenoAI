@@ -1,13 +1,17 @@
-.PHONY: build run clean
+.PHONY: build run clean test
 
 build:
-	@echo "Building MeetingRecorder..."
-	swift build -c release
+	@echo "Building MeetingRecorder for arm64..."
+	swift build -c release --arch arm64
 	@echo "Build complete!"
 
 run:
 	@echo "Running MeetingRecorder..."
 	swift run
+
+test:
+	@echo "Running tests..."
+	swift test
 
 clean:
 	swift package clean

@@ -20,7 +20,15 @@ let package = Package(
             dependencies: [
                 .product(name: "FluidAudio", package: "FluidAudio")
             ],
-            path: "Sources"
+            path: "Sources",
+            swiftSettings: [
+                .unsafeFlags(["-Xcc", "-arch", "-Xcc", "arm64"])
+            ]
+        ),
+        .testTarget(
+            name: "MeetingRecorderTests",
+            dependencies: ["MeetingRecorder"],
+            path: "Tests"
         )
     ]
 )

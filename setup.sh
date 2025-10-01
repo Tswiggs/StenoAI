@@ -29,11 +29,14 @@ fi
 
 # Build the project
 echo ""
-echo "🔨 Building MeetingRecorder..."
-swift build -c release
+echo "🔨 Building MeetingRecorder for arm64..."
+swift build -c release --arch arm64
 
 if [ $? -eq 0 ]; then
     echo "✅ Build successful!"
+    echo ""
+    echo "🧪 Running tests..."
+    swift test
     echo ""
     echo "📋 Next steps:"
     echo ""

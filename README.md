@@ -98,6 +98,31 @@ Generated notes include:
 - Check your API key is valid and has sufficient credits
 - Review console output for API errors
 
+### Architecture errors (arm64)
+- Ensure you're building for arm64: `swift build --arch arm64`
+- Run `make clean && make build` to rebuild from scratch
+- Verify tests pass: `swift test`
+
+## Testing
+
+Run the comprehensive test suite:
+```bash
+# Run all tests
+swift test
+
+# Or use make
+make test
+```
+
+Test coverage includes:
+- **TranscriptSegment**: Segment creation, formatting, speaker grouping
+- **SpeakerDiarization**: Speaker labeling, overlap handling
+- **WhisperTranscriber**: SRT parsing, timestamp conversion
+- **NotesGenerator**: Local notes generation, formatting
+- **Integration**: End-to-end pipeline testing
+
+See [Tests/README.md](Tests/README.md) for detailed test documentation.
+
 ## Future Enhancements
 
 - [ ] Support for Slack, Google Meet, Microsoft Teams
