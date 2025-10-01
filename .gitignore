@@ -1,0 +1,30 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Build artifacts
+*.o
+*.a
+*.dylib
+
+# Meeting Recorder outputs
+Recordings/
+Notes/
+
+# Whisper.cpp (large binary files)
+whisper.cpp/build/
+whisper.cpp/models/*.bin
+
+# API keys
+.env
+*.key
