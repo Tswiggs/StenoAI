@@ -9,7 +9,7 @@ class NotesGenerator {
             ?? ProcessInfo.processInfo.environment["OPENAI_API_KEY"]
     }
 
-    func generateNotes(transcript: String) async -> String? {
+    func generateNotes(transcript: SpeakerLabeledTranscript) async -> String? {
         // Check if we have an API key
         if let apiKey = apiKey, !apiKey.isEmpty {
             // Try using Claude API first
@@ -27,7 +27,7 @@ class NotesGenerator {
         return generateNotesLocally(transcript: transcript)
     }
 
-    private func generateNotesWithClaude(transcript: String, apiKey: String) async -> String? {
+    private func generateNotesWithClaude(transcript: SpeakerLabeledTranscript, apiKey: String) async -> String? {
         let url = URL(string: "https://api.anthropic.com/v1/messages")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -36,21 +36,22 @@ class NotesGenerator {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         let prompt = """
-        Analyze the following meeting transcript and create structured meeting notes in markdown format.
+        Analyze the following meeting transcript with speaker labels and create structured meeting notes in markdown format.
 
         Your notes should include:
         1. **Meeting Summary** - A brief 2-3 sentence overview
-        2. **Key Discussion Points** - Bullet points of main topics discussed
-        3. **Decisions Made** - Any decisions or conclusions reached
-        4. **Action Items** - Specifically identify tasks assigned to anyone, marking those that appear to be assigned to the meeting participant/user with "**[YOU]**" prefix
+        2. **Participants** - List the speakers who participated
+        3. **Key Discussion Points** - Bullet points of main topics discussed, noting which speaker raised each point
+        4. **Decisions Made** - Any decisions or conclusions reached
+        5. **Action Items** - Specifically identify tasks assigned to anyone, marking those that appear to be assigned to the meeting participant/user with "**[YOU]**" prefix
 
         Format action items like this:
         - **[YOU]** Complete the design mockups by Friday
-        - **[John]** Review the API documentation
+        - **[Speaker 2]** Review the API documentation
         - **[YOU]** Schedule follow-up meeting with stakeholders
 
-        Transcript:
-        \(transcript)
+        Transcript with Speaker Labels:
+        \(transcript.formattedText)
         """
 
         let body: [String: Any] = [
@@ -88,7 +89,7 @@ class NotesGenerator {
         return nil
     }
 
-    private func generateNotesWithOpenAI(transcript: String, apiKey: String) async -> String? {
+    private func generateNotesWithOpenAI(transcript: SpeakerLabeledTranscript, apiKey: String) async -> String? {
         let url = URL(string: "https://api.openai.com/v1/chat/completions")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -96,21 +97,22 @@ class NotesGenerator {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         let prompt = """
-        Analyze the following meeting transcript and create structured meeting notes in markdown format.
+        Analyze the following meeting transcript with speaker labels and create structured meeting notes in markdown format.
 
         Your notes should include:
         1. **Meeting Summary** - A brief 2-3 sentence overview
-        2. **Key Discussion Points** - Bullet points of main topics discussed
-        3. **Decisions Made** - Any decisions or conclusions reached
-        4. **Action Items** - Specifically identify tasks assigned to anyone, marking those that appear to be assigned to the meeting participant/user with "**[YOU]**" prefix
+        2. **Participants** - List the speakers who participated
+        3. **Key Discussion Points** - Bullet points of main topics discussed, noting which speaker raised each point
+        4. **Decisions Made** - Any decisions or conclusions reached
+        5. **Action Items** - Specifically identify tasks assigned to anyone, marking those that appear to be assigned to the meeting participant/user with "**[YOU]**" prefix
 
         Format action items like this:
         - **[YOU]** Complete the design mockups by Friday
-        - **[John]** Review the API documentation
+        - **[Speaker 2]** Review the API documentation
         - **[YOU]** Schedule follow-up meeting with stakeholders
 
-        Transcript:
-        \(transcript)
+        Transcript with Speaker Labels:
+        \(transcript.formattedText)
         """
 
         let body: [String: Any] = [
@@ -149,7 +151,7 @@ class NotesGenerator {
         return nil
     }
 
-    private func generateNotesLocally(transcript: String) -> String {
+    private func generateNotesLocally(transcript: SpeakerLabeledTranscript) -> String {
         // Basic text processing fallback when no LLM is available
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .long
@@ -158,18 +160,25 @@ class NotesGenerator {
 
         var notes = "# Meeting Notes\n\n"
         notes += "**Date:** \(date)\n\n"
-        notes += "## Meeting Summary\n\n"
-        notes += "Meeting transcript recorded and transcribed.\n\n"
-        notes += "## Transcript\n\n"
+        notes += "**Duration:** \(formatDuration(transcript.totalDuration))\n\n"
 
-        // Clean up the transcript
-        let lines = transcript.components(separatedBy: .newlines)
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty {
-                notes += trimmed + "\n"
+        // Extract unique speakers
+        let speakers = Set(transcript.segments.compactMap { $0.speaker }).sorted()
+        if !speakers.isEmpty {
+            notes += "**Participants:**\n"
+            for speaker in speakers {
+                notes += "- \(speaker)\n"
             }
+            notes += "\n"
         }
+
+        notes += "## Meeting Summary\n\n"
+        notes += "Meeting transcript recorded and transcribed with speaker diarization.\n\n"
+        notes += "## Transcript with Speaker Labels\n\n"
+
+        // Add formatted transcript with speaker labels
+        notes += transcript.formattedText
+        notes += "\n"
 
         notes += "\n\n## Action Items\n\n"
         notes += "_Please review the transcript above to identify action items._\n\n"
@@ -178,5 +187,11 @@ class NotesGenerator {
         notes += "- `OPENAI_API_KEY` environment variable for GPT\n"
 
         return notes
+    }
+
+    private func formatDuration(_ duration: TimeInterval) -> String {
+        let minutes = Int(duration) / 60
+        let seconds = Int(duration) % 60
+        return String(format: "%d:%02d", minutes, seconds)
     }
 }

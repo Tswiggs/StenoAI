@@ -6,9 +6,10 @@ Automatic meeting recording, transcription, and notes generation for macOS.
 
 - 🎙️ **Automatic Recording**: Detects when Zoom calls start and automatically begins recording
 - 📝 **Local Transcription**: Uses Whisper.cpp for privacy-focused, local speech-to-text
+- 👥 **Speaker Diarization**: Identifies and labels different speakers using FluidAudio
 - 🤖 **AI-Powered Notes**: Generates structured meeting notes with action items using LLM
 - ✅ **Action Item Detection**: Automatically identifies tasks assigned to you
-- 🔒 **Privacy-First**: All transcription happens locally on your Mac
+- 🔒 **Privacy-First**: All transcription and diarization happens locally on your Mac
 
 ## Requirements
 
@@ -67,17 +68,20 @@ All files are saved to `~/MeetingRecorder/`:
 
 Generated notes include:
 1. **Meeting Summary**: Overview of the discussion
-2. **Key Discussion Points**: Main topics covered
-3. **Decisions Made**: Important conclusions
-4. **Action Items**: Tasks with assignees (your tasks marked with **[YOU]**)
+2. **Participants**: List of identified speakers
+3. **Key Discussion Points**: Main topics covered (with speaker attribution)
+4. **Decisions Made**: Important conclusions
+5. **Action Items**: Tasks with assignees (your tasks marked with **[YOU]**)
 
 ## How It Works
 
 1. **Detection**: Monitors for Zoom windows indicating an active call
 2. **Recording**: Captures system audio via ScreenCaptureKit
-3. **Transcription**: Processes audio locally with Whisper.cpp (base.en model)
-4. **Analysis**: Sends transcript to LLM for structured note generation
-5. **Notification**: Alerts when notes are ready
+3. **Speaker Diarization**: Identifies different speakers using FluidAudio's CoreML models
+4. **Transcription**: Processes audio locally with Whisper.cpp (base.en model) with timestamps
+5. **Speaker Labeling**: Maps transcript segments to identified speakers
+6. **Analysis**: Sends speaker-labeled transcript to LLM for structured note generation
+7. **Notification**: Alerts when notes are ready
 
 ## Troubleshooting
 
@@ -100,13 +104,14 @@ Generated notes include:
 - [ ] Apple Reminders integration for action items
 - [ ] Custom note templates
 - [ ] Meeting calendar integration
-- [ ] Speaker diarization (who said what)
+- [x] ~~Speaker diarization (who said what)~~ ✅ Implemented!
 
 ## Privacy
 
-- All audio transcription happens **locally** on your Mac
+- All audio transcription and speaker diarization happens **locally** on your Mac
 - Audio files are stored only on your computer
 - Only transcripts (not audio) are sent to LLM APIs for note generation
+- Speaker identification is performed entirely on-device using CoreML
 - You control all data retention
 
 ## License

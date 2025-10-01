@@ -70,25 +70,49 @@ extension AppDelegate: MeetingMonitorDelegate {
     }
 
     private func processRecording(audioFilePath: String) async {
-        // Transcribe with Whisper
-        print("Transcribing audio...")
+        // Step 1: Perform speaker diarization
+        print("Performing speaker diarization...")
+        let diarizer = SpeakerDiarization()
+        let speakerSegments = await diarizer.diarize(audioFilePath: audioFilePath)
+
+        // Step 2: Transcribe with Whisper (with timestamps)
+        print("Transcribing audio with timestamps...")
         let transcriber = WhisperTranscriber()
-        guard let transcript = await transcriber.transcribe(audioFilePath: audioFilePath) else {
+        guard var transcriptSegments = await transcriber.transcribeWithTimestamps(audioFilePath: audioFilePath) else {
             print("Transcription failed")
             return
         }
 
-        print("Transcript length: \(transcript.count) characters")
+        print("Transcription complete: \(transcriptSegments.count) segments")
 
-        // Generate notes with LLM
+        // Step 3: Apply speaker labels to transcript segments
+        if let speakerSegments = speakerSegments {
+            print("Applying speaker labels to transcript...")
+            transcriptSegments = diarizer.applySpeakerLabels(
+                transcriptSegments: transcriptSegments,
+                speakerSegments: speakerSegments
+            )
+            print("Speaker diarization complete")
+        } else {
+            print("Warning: Speaker diarization failed, continuing without speaker labels")
+        }
+
+        // Step 4: Create full transcript object
+        let totalDuration = transcriptSegments.last?.endTime ?? 0
+        let labeledTranscript = SpeakerLabeledTranscript(
+            segments: transcriptSegments,
+            totalDuration: totalDuration
+        )
+
+        // Step 5: Generate notes with LLM
         print("Generating meeting notes...")
         let notesGenerator = NotesGenerator()
-        guard let notes = await notesGenerator.generateNotes(transcript: transcript) else {
+        guard let notes = await notesGenerator.generateNotes(transcript: labeledTranscript) else {
             print("Notes generation failed")
             return
         }
 
-        // Save notes
+        // Step 6: Save notes
         let notesPath = saveNotes(notes: notes)
         print("Meeting notes saved to: \(notesPath)")
 

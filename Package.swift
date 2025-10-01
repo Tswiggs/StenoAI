@@ -11,11 +11,15 @@ let package = Package(
             name: "MeetingRecorder",
             targets: ["MeetingRecorder"])
     ],
-    dependencies: [],
+    dependencies: [
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.1.0")
+    ],
     targets: [
         .executableTarget(
             name: "MeetingRecorder",
-            dependencies: [],
+            dependencies: [
+                .product(name: "FluidAudio", package: "FluidAudio")
+            ],
             path: "Sources"
         )
     ]
