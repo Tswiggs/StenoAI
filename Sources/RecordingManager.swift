@@ -95,34 +95,59 @@ class RecordingManager: NSObject {
 
     private func startMicrophoneRecording(outputPath: URL) async {
         do {
-            audioEngine = AVAudioEngine()
-            let inputNode = audioEngine!.inputNode
+            // Check microphone permission first
+            let micPermission = AVCaptureDevice.authorizationStatus(for: .audio)
+            if micPermission != .authorized {
+                print("Microphone permission not granted. Requesting...")
+                let granted = await AVCaptureDevice.requestAccess(for: .audio)
+                if !granted {
+                    print("Microphone permission denied. Cannot record.")
+                    return
+                }
+            }
+
+            let engine = AVAudioEngine()
+            let inputNode = engine.inputNode
             let recordingFormat = inputNode.outputFormat(forBus: 0)
+
+            // Verify we have a valid format
+            guard recordingFormat.sampleRate > 0 && recordingFormat.channelCount > 0 else {
+                print("Invalid audio format from input node")
+                return
+            }
 
             // Create audio file
             let settings: [String: Any] = [
                 AVFormatIDKey: Int(kAudioFormatLinearPCM),
-                AVSampleRateKey: 44100.0,
-                AVNumberOfChannelsKey: 2,
+                AVSampleRateKey: recordingFormat.sampleRate,
+                AVNumberOfChannelsKey: Int(recordingFormat.channelCount),
                 AVLinearPCMBitDepthKey: 16,
                 AVLinearPCMIsFloatKey: false,
                 AVLinearPCMIsBigEndianKey: false
             ]
 
-            audioFile = try AVAudioFile(
+            let file = try AVAudioFile(
                 forWriting: outputPath,
                 settings: settings
             )
 
-            inputNode.installTap(onBus: 0, bufferSize: 4096, format: recordingFormat) { [weak self] buffer, _ in
-                try? self?.audioFile?.write(from: buffer)
+            inputNode.installTap(onBus: 0, bufferSize: 4096, format: recordingFormat) { buffer, _ in
+                try? file.write(from: buffer)
             }
 
-            try audioEngine!.start()
+            try engine.start()
+
+            // Only assign if everything succeeded
+            self.audioEngine = engine
+            self.audioFile = file
+
             print("Microphone recording started (fallback mode)")
 
         } catch {
             print("Failed to start microphone recording: \(error)")
+            // Clean up on failure
+            self.audioEngine = nil
+            self.audioFile = nil
         }
     }
 

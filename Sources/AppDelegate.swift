@@ -70,6 +70,28 @@ extension AppDelegate: MeetingMonitorDelegate {
     }
 
     private func processRecording(audioFilePath: String) async {
+        // Verify audio file exists
+        guard FileManager.default.fileExists(atPath: audioFilePath) else {
+            print("Error: Audio file was not created. Recording may have failed.")
+            updateStatusBar(status: "Recording Failed", color: .red)
+
+            // Show error notification
+            showErrorNotification(message: "Recording failed. Please check permissions in System Settings > Privacy & Security")
+
+            // Reset to idle after 3 seconds
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                self?.updateStatusBar(status: "Idle", color: nil)
+            }
+            return
+        }
+
+        // Check file size
+        if let attributes = try? FileManager.default.attributesOfItem(atPath: audioFilePath),
+           let fileSize = attributes[.size] as? UInt64,
+           fileSize < 1000 {
+            print("Warning: Audio file is very small (\(fileSize) bytes). Recording may have failed.")
+        }
+
         // Step 1: Perform speaker diarization
         print("Performing speaker diarization...")
         let diarizer = SpeakerDiarization()
@@ -80,6 +102,12 @@ extension AppDelegate: MeetingMonitorDelegate {
         let transcriber = WhisperTranscriber()
         guard var transcriptSegments = await transcriber.transcribeWithTimestamps(audioFilePath: audioFilePath) else {
             print("Transcription failed")
+            updateStatusBar(status: "Transcription Failed", color: .orange)
+
+            // Reset to idle after 3 seconds
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                self?.updateStatusBar(status: "Idle", color: nil)
+            }
             return
         }
 
@@ -141,6 +169,14 @@ extension AppDelegate: MeetingMonitorDelegate {
         let notification = NSUserNotification()
         notification.title = "Meeting Notes Ready"
         notification.informativeText = "Notes saved to: \(notesPath)"
+        notification.soundName = NSUserNotificationDefaultSoundName
+        NSUserNotificationCenter.default.deliver(notification)
+    }
+
+    private func showErrorNotification(message: String) {
+        let notification = NSUserNotification()
+        notification.title = "Meeting Recorder Error"
+        notification.informativeText = message
         notification.soundName = NSUserNotificationDefaultSoundName
         NSUserNotificationCenter.default.deliver(notification)
     }
